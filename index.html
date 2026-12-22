@@ -57,8 +57,15 @@ header .grow{flex:1;min-width:0}#clock{font-weight:700;color:var(--navy);font-si
 #reader{position:relative;width:100%;margin:8px auto 0;border-radius:12px;overflow:hidden;background:#000;border:3px solid transparent;transition:border-color .15s}
 #reader:empty{display:none}
 #reader.hit{border-color:#16A34A}
-#reader video{display:block;width:100%!important;height:260px!important;object-fit:contain;background:#000}
-.laser{position:absolute;left:5%;right:5%;top:50%;height:2px;background:#ef4444;box-shadow:0 0 10px #ef4444;pointer-events:none;animation:lz 1.4s ease-in-out infinite alternate}
+/* bingkai kamera melebar: video memenuhi lebar, atas-bawah dipotong dari tampilan saja (bentuk gambar tidak gepeng) */
+#reader{aspect-ratio:16/9;max-height:300px}
+#reader video{display:block;position:absolute;left:0;top:50%;transform:translateY(-50%);width:100%!important;height:auto!important;background:#000}
+.frame{position:absolute;inset:8%;pointer-events:none;z-index:2;--c:#FACC15;background:
+ linear-gradient(var(--c),var(--c)) 0 0/26px 4px,linear-gradient(var(--c),var(--c)) 0 0/4px 26px,
+ linear-gradient(var(--c),var(--c)) 100% 0/26px 4px,linear-gradient(var(--c),var(--c)) 100% 0/4px 26px,
+ linear-gradient(var(--c),var(--c)) 0 100%/26px 4px,linear-gradient(var(--c),var(--c)) 0 100%/4px 26px,
+ linear-gradient(var(--c),var(--c)) 100% 100%/26px 4px,linear-gradient(var(--c),var(--c)) 100% 100%/4px 26px;background-repeat:no-repeat}
+.laser{z-index:2;position:absolute;left:5%;right:5%;top:50%;height:2px;background:#ef4444;box-shadow:0 0 10px #ef4444;pointer-events:none;animation:lz 1.4s ease-in-out infinite alternate}
 @keyframes lz{from{top:22%}to{top:78%}}
 .res{border-radius:16px;border:3px solid;padding:16px;margin-bottom:14px;background:#fff;animation:up .25s}
 .res.green{border-color:var(--green);background:#F0FDF4}.res.yellow{border-color:var(--yellow);background:#FFFBEB}.res.red{border-color:var(--red);background:#FEF2F2}
@@ -396,7 +403,7 @@ function showResult(x){const s=x.saved||[],d=x.dups||[];
 /* ===== kamera: scan kontinu, tanpa kotak pembatas, seluruh frame dibaca ===== */
 let camStream=null,camRAF=0,camDet=null,camLast={t:'',at:0},camChain=Promise.resolve();
 const camOn=()=>!!(camStream||qr);
-const LASER='<div class="laser"></div>';
+const LASER='<div class="frame"></div><div class="laser"></div>';
 function camFlash(){const r=$('#reader');if(!r)return;r.classList.add('hit');setTimeout(()=>r.classList.remove('hit'),350)}
 /* dipanggil saat barcode terbaca: kamera langsung berhenti, kembali ke menu scan */
 let camLock=false;
