@@ -449,15 +449,28 @@ function getDetector(){if(!detP)detP=(async()=>{
   const c=document.createElement('canvas');c.width=c.height=32;await d.detect(c); /* unduh mesin pembaca lebih awal */
   return d})().catch(e=>{detP=null;throw e});
   return detP}
-/* hanya area di dalam bingkai yang dibaca; yang diambil hanya barcode yang kena garis merah */
-async function readFrame(v,cv){
+/* pertajam gambar (hitam-putih + unsharp) supaya garis barcode yang agak buram / kecil tetap terbaca */
+function tajam(img){
+  const w=img.width,h=img.height,d=img.data,n=w*h,g=new Float32Array(n),t=new Float32Array(n),R=3,L=2*R+1;
+  for(let i=0,j=0;i<n;i++,j+=4)g[i]=d[j]*.299+d[j+1]*.587+d[j+2]*.114;
+  for(let y=0;y<h;y++){const o=y*w;let sum=0;for(let x=-R;x<=R;x++)sum+=g[o+Math.max(0,x)];
+    for(let x=0;x<w;x++){t[o+x]=sum/L;sum+=g[o+Math.min(w-1,x+R+1)]-g[o+Math.max(0,x-R)]}}
+  for(let x=0;x<w;x++){let sum=0;for(let y=-R;y<=R;y++)sum+=t[Math.max(0,y)*w+x];
+    for(let y=0;y<h;y++){const i=y*w+x,v=g[i]+2*(g[i]-sum/L),j=i*4;d[j]=d[j+1]=d[j+2]=v;
+      sum+=t[Math.min(h-1,y+R+1)*w+x]-t[Math.max(0,y-R)*w+x]}}
+  return img}
+/* hanya area di dalam bingkai yang dibaca; bila ada beberapa barcode, ambil yang paling dekat garis merah */
+/* cara baca bergantian tiap frame: 0 = asli, 1 = dipertajam, 2 = tengah diperbesar 2x + dipertajam */
+async function readFrame(v,cv,mode){
   const box=$('#reader');if(!box||!v.videoWidth||!v.clientWidth)return null;
-  const k=v.videoWidth/v.clientWidth,sw=v.videoWidth*.94,sh=Math.min(v.videoHeight,box.clientHeight*k*.84);
-  const f=Math.min(1,1280/sw);cv.width=Math.round(sw*f);cv.height=Math.round(sh*f);
-  cv.getContext('2d').drawImage(v,(v.videoWidth-sw)/2,(v.videoHeight-sh)/2,sw,sh,0,0,cv.width,cv.height);
-  const mid=cv.height/2,tol=cv.height*.08,dist=r=>Math.abs(r.boundingBox.y+r.boundingBox.height/2-mid);
-  const hit=(await camDet.detect(cv)).filter(r=>r.boundingBox.y-tol<=mid&&r.boundingBox.y+r.boundingBox.height+tol>=mid).sort((a,b)=>dist(a)-dist(b))[0];
-  return hit?hit.rawValue:null}
+  const k=v.videoWidth/v.clientWidth;let sw=v.videoWidth*.96,sh=Math.min(v.videoHeight,box.clientHeight*k*.9),f=Math.min(1,1280/sw);
+  if(mode===2){sw*=2/3;sh/=2;f=Math.min(2,1440/sw)}
+  cv.width=Math.round(sw*f);cv.height=Math.round(sh*f);
+  const x=cv.getContext('2d',{willReadFrequently:true});
+  x.drawImage(v,(v.videoWidth-sw)/2,(v.videoHeight-sh)/2,sw,sh,0,0,cv.width,cv.height);
+  const src=mode?tajam(x.getImageData(0,0,cv.width,cv.height)):cv;
+  const mid=cv.height/2,dist=r=>Math.abs(r.boundingBox.y+r.boundingBox.height/2-mid);
+  return (await camDet.detect(src)).filter(r=>dist(r)<=cv.height*.3).sort((a,b)=>dist(a)-dist(b))[0]||null}
 async function startNative(){
   const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:24,max:30}}});
   const v=document.createElement('video');v.setAttribute('playsinline','');v.muted=true;v.srcObject=st;
@@ -465,13 +478,18 @@ async function startNative(){
   camStream=st;await v.play();
   try{const tr=st.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};
     if(cap.focusMode&&cap.focusMode.indexOf('continuous')>=0)await tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
-  const cv=document.createElement('canvas');let working=false,last='',at=0;
+  try{const tr=st.getVideoTracks()[0],z=(tr.getCapabilities?tr.getCapabilities():{}).zoom;
+    if(z&&z.max>=1.5)await tr.applyConstraints({advanced:[{zoom:Math.min(2,z.max)}]})}catch(e){}
+  const cv=document.createElement('canvas');let working=false,last='',at=0,ke=0;
   const loop=async()=>{if(camStream!==st)return;
     if(!working&&v.readyState>=2){working=true;
-      try{const t=await readFrame(v,cv);
-        if(t&&camStream===st){if(t===last&&Date.now()-at<800)camHit(t);last=t;at=Date.now()} /* harus terbaca sama 2x */
+      try{const r=await readFrame(v,cv,ke++%3);
+        if(r&&camStream===st){const t=r.rawValue;
+          /* Code 128 & QR punya angka pengecek, cukup 1x baca; Code 39/93 harus sama 2x */
+          if(r.format==='code_128'||r.format==='qr_code'||(t===last&&Date.now()-at<1500))camHit(t);
+          last=t;at=Date.now()}
       }catch(e){}working=false}
-    camRAF=setTimeout(loop,120)}; /* jeda antar pembacaan: hemat baterai */
+    camRAF=setTimeout(loop,70)}; /* jeda antar pembacaan: hemat baterai */
   loop()}
 /* cadangan (iPhone/Safari dll): html5-qrcode tanpa qrbox = seluruh frame dibaca */
 async function startLib(){
@@ -492,7 +510,7 @@ async function toggleCam(){if(camOn()){await stopCam();return}
     if(camDet){try{await startNative();ok=true}catch(e){await stopCam()}}
     if(!ok){if(typeof Html5Qrcode==='undefined')throw new Error('lib');await startLib()}
     clearTimeout(camOff);camOff=setTimeout(async()=>{await stopCam();setMsg('Kamera dimatikan otomatis untuk hemat baterai. Tekan 📷 untuk scan lagi.','')},45000);
-    $('#btnCam').textContent='⏹';setMsg('Arahkan garis merah ke barcode LPN.')}
+    $('#btnCam').textContent='⏹';setMsg(camDet?'Arahkan garis merah ke barcode. Jarak ± 20 cm.':'Mode lambat: mesin scan cepat gagal dimuat, cek internet lalu buka ulang.',camDet?'':'bad')}
   catch(e){await stopCam();camBlocked=true;setMsg('⚠ Kamera live diblokir / izin ditolak. Izinkan kamera di pengaturan browser, atau tekan tombol kamera lagi untuk mode foto.','bad')}}
 async function stopCam(){clearTimeout(camRAF);clearTimeout(camOff);
   if(camStream){try{camStream.getTracks().forEach(t=>t.stop())}catch(e){}camStream=null}
