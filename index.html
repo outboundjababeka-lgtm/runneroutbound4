@@ -202,6 +202,7 @@ window.addEventListener('error',function(e){
 });
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 /* ====== GANTI DENGAN URL DEPLOY WEB APP ANDA (berakhiran /exec) ====== */
@@ -325,7 +326,7 @@ async function pgScan(){page.onclick=null;
    <label class="sw"><input type="checkbox" id="swAuto" ${auto?'checked':''}><i></i><span>Kamera: simpan otomatis</span></label></div>
   <div class="row between" style="margin:14px 2px 8px"><div><b class="cap">JALUR PENARIKAN</b><br><small id="jTime">Update otomatis tiap 10 dtk</small></div><button class="mini nw" id="jRef">⟳ Refresh</button></div>
   <div class="tabs4" id="jTabs"></div><input id="jq" placeholder="Cari LC / line / pintu / tujuan..." style="margin:10px 0"><div class="tw" id="jTbl"></div>`;
-  stickHead();
+  stickHead();getDetector().catch(()=>{});
   $('#lpnIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const v=e.target.value;e.target.value='';addQ(v)}};
   $('#lpnIn').onblur=()=>{if($('#swHand')&&$('#swHand').checked&&CUR==='scan'&&$('#modal').hidden)setTimeout(()=>{const i=$('#lpnIn');if(i&&document.activeElement===document.body)i.focus()},80)};
   $('#btnSave').onclick=doSweep;
@@ -415,17 +416,38 @@ function camHit(txt){const l=String(txt||'').trim();if(!l||camLock)return;
   }).catch(()=>{}).then(()=>{camLock=false})}
 function camFormats(){
   try{const F=Html5QrcodeSupportedFormats;return [F.CODE_128,F.CODE_39,F.QR_CODE,F.EAN_13,F.EAN_8,F.ITF,F.UPC_A,F.CODE_93]}catch(e){return undefined}}
-/* jalur tercepat: BarcodeDetector bawaan Chrome/Android, dibaca tiap frame */
+/* format LPN (huruf+angka). Barcode produk (EAN/UPC/ITF) sengaja tidak dibaca agar tidak salah tangkap */
+const LPN_FORMATS=['code_128','code_39','code_93','qr_code'];
+let detP=null;
+/* Android: pembaca bawaan Chrome. iPhone/Safari: ZXing WebAssembly (jauh lebih cepat dari versi JavaScript) */
+function getDetector(){if(!detP)detP=(async()=>{
+  if('BarcodeDetector' in window){try{const sup=await BarcodeDetector.getSupportedFormats(),f=LPN_FORMATS.filter(x=>sup.indexOf(x)>=0);if(f.indexOf('code_128')>=0)return new BarcodeDetector({formats:f})}catch(e){}}
+  const d=new BarcodeDetectionAPI.BarcodeDetector({formats:LPN_FORMATS});
+  const c=document.createElement('canvas');c.width=c.height=32;await d.detect(c); /* unduh mesin pembaca lebih awal */
+  return d})().catch(e=>{detP=null;throw e});
+  return detP}
+/* hanya area di dalam bingkai yang dibaca; yang diambil hanya barcode yang kena garis merah */
+async function readFrame(v,cv){
+  const box=$('#reader');if(!box||!v.videoWidth||!v.clientWidth)return null;
+  const k=v.videoWidth/v.clientWidth,sw=v.videoWidth*.94,sh=Math.min(v.videoHeight,box.clientHeight*k*.84);
+  const f=Math.min(1,1280/sw);cv.width=Math.round(sw*f);cv.height=Math.round(sh*f);
+  cv.getContext('2d').drawImage(v,(v.videoWidth-sw)/2,(v.videoHeight-sh)/2,sw,sh,0,0,cv.width,cv.height);
+  const mid=cv.height/2,tol=cv.height*.08,dist=r=>Math.abs(r.boundingBox.y+r.boundingBox.height/2-mid);
+  const hit=(await camDet.detect(cv)).filter(r=>r.boundingBox.y-tol<=mid&&r.boundingBox.y+r.boundingBox.height+tol>=mid).sort((a,b)=>dist(a)-dist(b))[0];
+  return hit?hit.rawValue:null}
 async function startNative(){
   const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
   const v=document.createElement('video');v.setAttribute('playsinline','');v.muted=true;v.srcObject=st;
   const box=$('#reader');box.innerHTML='';box.appendChild(v);box.insertAdjacentHTML('beforeend',LASER);
-  await v.play();camStream=st;
+  camStream=st;await v.play();
   try{const tr=st.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};
     if(cap.focusMode&&cap.focusMode.indexOf('continuous')>=0)await tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
-  let working=false;
-  const loop=async()=>{if(!camStream)return;
-    if(!working&&v.readyState>=2){working=true;try{const r=await camDet.detect(v);if(r&&r.length)camHit(r[0].rawValue)}catch(e){}working=false}
+  const cv=document.createElement('canvas');let working=false,last='',at=0;
+  const loop=async()=>{if(camStream!==st)return;
+    if(!working&&v.readyState>=2){working=true;
+      try{const t=await readFrame(v,cv);
+        if(t&&camStream===st){if(t===last&&Date.now()-at<800)camHit(t);last=t;at=Date.now()} /* harus terbaca sama 2x */
+      }catch(e){}working=false}
     camRAF=requestAnimationFrame(loop)};
   loop()}
 /* cadangan (iPhone/Safari dll): html5-qrcode tanpa qrbox = seluruh frame dibaca */
@@ -441,14 +463,12 @@ async function toggleCam(){if(camOn()){await stopCam();return}
   if(!window.isSecureContext||!navigator.mediaDevices){camBlocked=true;setMsg('Kamera butuh HTTPS. Buka lewat alamat https://...','bad');return}
   camLock=false;
   try{
-    camDet=null;
-    if('BarcodeDetector' in window){try{let f=['code_128','code_39','code_93','ean_13','ean_8','itf','upc_a','upc_e','qr_code'];
-      try{const sup=await BarcodeDetector.getSupportedFormats();f=f.filter(x=>sup.indexOf(x)>=0)}catch(e){}
-      if(f.length)camDet=new BarcodeDetector({formats:f})}catch(e){camDet=null}}
+    setMsg('Membuka kamera...');
+    try{camDet=await getDetector()}catch(e){camDet=null}
     let ok=false;
     if(camDet){try{await startNative();ok=true}catch(e){await stopCam()}}
     if(!ok){if(typeof Html5Qrcode==='undefined')throw new Error('lib');await startLib()}
-    $('#btnCam').textContent='⏹';setMsg('Arahkan kamera ke barcode. Setelah terbaca kamera otomatis berhenti.')}
+    $('#btnCam').textContent='⏹';setMsg('Arahkan garis merah ke barcode LPN.')}
   catch(e){await stopCam();camBlocked=true;setMsg('⚠ Kamera live diblokir / izin ditolak. Izinkan kamera di pengaturan browser, atau tekan tombol kamera lagi untuk mode foto.','bad')}}
 async function stopCam(){cancelAnimationFrame(camRAF);
   if(camStream){try{camStream.getTracks().forEach(t=>t.stop())}catch(e){}camStream=null}
