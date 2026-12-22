@@ -98,6 +98,15 @@ td{padding:8px 9px;border-bottom:1px solid var(--bd);white-space:nowrap}tr:nth-c
 .ptu{display:inline-block;min-width:44px;text-align:center;padding:6px 10px;border-radius:9px;background:var(--acc);color:#04243f;font-weight:800}.ptu.no{background:#E5E9F0;color:var(--mut)}.dash{color:var(--mut)}
 .sts{display:inline-flex;width:30px;height:30px;border-radius:50%;align-items:center;justify-content:center;font-weight:800;background:#E5E9F0;color:#475569}.sts.s-P{background:#FDE9C4;color:#B45309}.sts.s-S{background:#DCFCE7;color:#166534}
 .gr{color:var(--green);font-weight:700}
+/* judul kolom jalur menempel di bawah kotak scan saat di-scroll */
+#jTbl{overflow:visible}#jTbl th{top:var(--jt,150px);z-index:14}#jTbl th:first-child{border-top-left-radius:8px}#jTbl th:last-child{border-top-right-radius:8px}
+.pct{font-weight:800;color:#B45309;white-space:nowrap}.pct.full{color:var(--green)}
+.upd{font-size:11px;color:var(--mut);text-align:right;min-height:14px}
+@media(max-width:600px){.jtb{table-layout:fixed}.jtb th,.jtb td{padding:8px 2px;font-size:11.5px}.jtb th{font-size:10px}
+.jtb th:nth-child(1){width:47%}.jtb th:nth-child(2),.jtb th:nth-child(3){width:11%}.jtb th:nth-child(4){width:14%}.jtb th:nth-child(5){width:10%}.jtb th:nth-child(6){width:7%}
+.jtb th:first-child,.jtb td:first-child{padding-left:6px}
+.jtb td b{font-size:13.5px}.jtb td small{font-size:11.5px;line-height:1.35}.jtb td:nth-child(4){font-weight:700;overflow-wrap:anywhere;line-height:1.5}.jtb .pct{font-size:11.5px}
+.jtb .ptu{min-width:28px;padding:4px 3px;font-size:11px;border-radius:7px}.jtb .sts{width:21px;height:21px;font-size:11px}}
 #bnav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom));justify-content:space-around;box-shadow:0 -4px 16px #0001}
 #bnav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800;font-size:11px;letter-spacing:1px;color:var(--mut);padding:6px;cursor:pointer}#bnav button span{font-size:22px}#bnav button.on{color:var(--navy);background:var(--sky);border-radius:12px}
 .lc .one{margin-top:8px}.lc .one .mini{width:100%;margin:0;padding:11px;font-size:14px}
@@ -111,8 +120,8 @@ td{padding:8px 9px;border-bottom:1px solid var(--bd);white-space:nowrap}tr:nth-c
  .lines.udl .lc .two{grid-template-columns:1fr}
 }
 .stick{position:sticky;top:var(--hh,64px);z-index:15;padding:8px 10px;margin-bottom:10px;box-shadow:0 4px 12px #0002}
-.srow{display:flex;align-items:center;gap:8px;margin-top:6px}
-.srow .smsg{flex:1;margin:0;padding:6px 10px;font-size:12px}
+.srow{display:flex}
+.srow .smsg{flex:1;margin:6px 0 0;padding:6px 10px;font-size:12px}
 .cn2{margin-left:auto;background:var(--navy);color:#fff;border-radius:99px;padding:4px 12px;font-size:12px;font-weight:700;white-space:nowrap}.cn2 b{font-size:15px}
 .togs2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .togs2 .sw{margin:0;font-size:11px;gap:6px;line-height:1.2}
@@ -136,7 +145,8 @@ td.lo{background:#FEE2E2!important;color:#B91C1C;font-weight:700}
 .sp{width:46px;height:46px;border:5px solid var(--sky);border-top-color:var(--navy);border-radius:50%;animation:rot .8s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
 #fatal{position:fixed;left:0;right:0;top:0;z-index:999;background:#DC2626;color:#fff;padding:10px 14px;font-size:13px;font-weight:600;word-break:break-word}
 @media(max-width:900px){aside{transform:translateX(-100%)}aside.open{transform:none;box-shadow:0 0 40px #0008}#main{margin-left:0}#menuBtn{display:block}#page{padding:12px}.hero .btn{width:100%}}
-@media(max-width:900px){#bnav{display:flex}#page{padding-bottom:92px}}
+@media(max-width:900px){#bnav{display:flex;padding:2px 6px calc(2px + env(safe-area-inset-bottom))}#page{padding-bottom:62px}
+#bnav button{gap:0;padding:3px;font-size:9.5px;line-height:1.3}#bnav button span{font-size:17px;line-height:1.25}#bnav button.on{border-radius:9px}}
 @media(max-width:900px){
  header{padding:5px 10px;gap:8px}
  #menuBtn{font-size:16px;padding:3px 9px;border-radius:8px}
@@ -225,17 +235,40 @@ function openModal(title,html,onSave,label){const b=$('#mbody');b.innerHTML=`<h3
 function closeModal(){$('#modal').hidden=true}
 function avatar(u){const i=(u.nama||'?').split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();return `<span class="av">${u.foto?`<img src="${esc(u.foto)}" referrerpolicy="no-referrer" onerror="this.parentNode.textContent='${esc(i)}'">`:esc(i)}</span>`}
 
+/* ---------- cache: tampilkan data lama dulu, perbarui di belakang ---------- */
+let MEM={},FLY={};
+const cKey=k=>'osc_c_'+(ME?ME.nik:'')+'_'+k;
+function getC(k){if(MEM[k])return MEM[k];try{const v=JSON.parse(LS.get(cKey(k)));if(v)MEM[k]=v;return v}catch(e){return null}}
+function setC(k,v){if(!ME)return;MEM[k]=v;LS.set(cKey(k),JSON.stringify(v))}
+function bgErr(e){if(/Sesi/.test(e.message)){if(ME){toast(e.message,'err');doLogout(true)}return true}return false}
+function fresh(action){if(!FLY[action])FLY[action]=call(action).then(d=>{setC(action,d);return d}).finally(()=>{delete FLY[action]});return FLY[action]}
+const upd=t=>{const e=$('#upd');if(e)e.textContent=t};
+/* halaman tanpa layar muter */
+async function live(name,action,draw){
+  const old=getC(action);
+  if(old)draw(old);else page.innerHTML='<div class="upd" id="upd"></div><div class="panel">Memuat data...</div>';
+  upd('Memperbarui...');
+  try{const d=await fresh(action);if(CUR===name){draw(d);upd('')}}
+  catch(e){if(bgErr(e))return;if(CUR===name)upd('Gagal memperbarui: '+e.message)}
+}
+const prefetch=()=>['jalur.list','udl.list','prod'].forEach(a=>fresh(a).catch(()=>{}));
+
 /* ---------- auth ---------- */
-$('#loginForm').onsubmit=async e=>{e.preventDefault();const r=await run(()=>call('login',{nik:$('#nik').value,password:$('#pw').value}));if(r){TOKEN=r.token;try{localStorage.setItem('osc_t',TOKEN)}catch(x){}startApp(r.user)}};
-async function boot(){
-  $('#login').hidden=false; /* login selalu tampil dulu; disembunyikan jika sesi lama masih valid */
-  let t=null;try{t=localStorage.getItem('osc_t')}catch(e){}
-  if(t){TOKEN=t;busy(true);try{const u=await call('me');busy(false);return startApp(u)}catch(e){busy(false);TOKEN=null;try{localStorage.removeItem('osc_t')}catch(x){}}}
+$('#loginForm').onsubmit=async e=>{e.preventDefault();const b=$('#loginForm button');if(b.disabled)return;b.disabled=true;b.textContent='Memproses...';
+  try{const r=await call('login',{nik:$('#nik').value,password:$('#pw').value});TOKEN=r.token;LS.set('osc_t',TOKEN);LS.set('osc_u',JSON.stringify(r.user));startApp(r.user)}
+  catch(err){toast(err.message,'err')}
+  finally{b.disabled=false;b.textContent='Masuk'}};
+function boot(){
+  let t=LS.get('osc_t'),u=null;try{u=JSON.parse(LS.get('osc_u'))}catch(e){}
+  if(t&&u){TOKEN=t;startApp(u);call('me').catch(bgErr);return} /* langsung masuk, sesi dicek di belakang */
+  $('#login').hidden=false;
+  call('ping').catch(()=>{}); /* bangunkan server selagi user mengetik */
 }
 async function startApp(u){ME=u;$('#login').hidden=true;$('#app').hidden=false;$('#hName').textContent=u.nama;$('#hRole').textContent=u.nik+' • '+u.jabatan;
   $('#nav').innerHTML=Object.keys(PAGES).filter(k=>k!=='admin'||u.role==='ADMIN').map(k=>`<div class="nv" data-p="${k}">${PAGES[k][0]} ${PAGES[k][1]}</div>`).join('');
-  showPage('dashboard')}
-async function doLogout(silent){try{if(!silent)await call('logout')}catch(e){}try{localStorage.removeItem('osc_t')}catch(e){}TOKEN=null;ME=null;Q=[];setAuto(null);stopCam();$('#app').hidden=true;$('#login').hidden=false;$('#pw').value=''}
+  MEM={};FLY={};loadOut();
+  showPage('dashboard');prefetch();kirim()}
+async function doLogout(silent){if(!silent)call('logout').catch(()=>{});try{localStorage.removeItem('osc_t');localStorage.removeItem('osc_u')}catch(e){}TOKEN=null;ME=null;Q=[];OUT=[];MEM={};FLY={};closeModal();setAuto(null);stopCam();$('#app').hidden=true;$('#login').hidden=false;$('#pw').value=''}
 $('#btnOut').onclick=()=>doLogout();
 function menuOpen(on){$('#side').classList.toggle('open',on);$('#bk').classList.toggle('on',on)}
 $('#menuBtn').onclick=()=>menuOpen(!$('#side').classList.contains('open'));
@@ -250,35 +283,43 @@ const PAGES={udl:['📝','Update Data Line',pgUdl],dashboard:['🏠','Dashboard'
 async function showPage(n,arg){CUR=n;setAuto(null);stopCam();
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   $$('.nv[data-p]').forEach(e=>e.classList.toggle('on',e.dataset.p===n));$$('#bnav [data-p]').forEach(e=>e.classList.toggle('on',e.dataset.p===n));window.scrollTo(0,0);
-  await run(()=>PAGES[n][2](arg))}
+  try{await PAGES[n][2](arg)}catch(e){if(!bgErr(e))toast(e.message,'err')}}
 
 /* ---------- dashboard ---------- */
 function kemCard(k){k=k||{};const T=k.target||120,ok=k.cbm!=null,cl=ok?(k.cbm<T?'lo':'hi'):'';
   return `<div class="card ${cl}"><small>CBM Kemarin Saya</small><b>${ok?num(k.cbm):'-'}</b><em>Target ${T} CBM${ok?(k.cbm<T?' • belum tercapai':' • tercapai ✔'):' • data belum ada'}</em></div>`}
-async function pgDash(){const d=await call('dashboard');
+async function pgDash(){await live('dashboard','dashboard',drawDash);
+  if(CUR==='dashboard')setAuto(()=>{if(CUR==='dashboard')live('dashboard','dashboard',drawDash)})}
+function drawDash(d){
   const c=(l,v,cl,s)=>`<div class="card ${cl}"><small>${l}</small><b>${v}</b>${s?`<em>${s}</em>`:''}</div>`;
-  page.innerHTML=`<div class="hero"><div><h2>Halo, ${esc(ME.nama)} 👋</h2><p>${d.tanggal} • ${d.shift}</p></div><button class="btn big" data-go="scan">📦 Mulai Scan</button></div>
+  page.innerHTML=`<div class="upd" id="upd"></div><div class="hero"><div><h2>Halo, ${esc(ME.nama)} 👋</h2><p>${d.tanggal} • ${d.shift}</p></div><button class="btn big" data-go="scan">📦 Mulai Scan</button></div>
   <div class="grid cards">${c('LPN Discan Hari Ini',d.lpn,'')}${c('Runner Aktif',d.sweepers,'g')}${c('LPN Saya Hari Ini',d.mine.lpn,'y')}${kemCard(d.kemarin)}</div>
   <div class="grid cards"><button class="btn alt" data-go="udl">📝 Update Data Line</button><button class="btn alt" data-go="history">🔎 History LPN</button><button class="btn alt" data-go="race">🏆 Productivity Race</button></div>`;
-  page.onclick=e=>{const g=e.target.closest('[data-go]');if(g)showPage(g.dataset.go)};
-  setAuto(async()=>{if(CUR==='dashboard')try{await pgDash()}catch(e){}})}
+  page.onclick=e=>{const g=e.target.closest('[data-go]');if(g)showPage(g.dataset.go)}}
 
 /* ---------- scan (langsung simpan ke DATA SWEEP) + jalur penarikan ---------- */
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let JAL=[],JTAB='LK',camBlocked=false;
 const setMsg=(t,c)=>{const e=$('#scanMsg');if(e){e.textContent=t;e.className='smsg '+(c||'');e.hidden=!t}};
 const focusIn=()=>{const i=$('#lpnIn');if(i&&(!matchMedia('(pointer:coarse)').matches||($('#swHand')&&$('#swHand').checked)))i.focus()};
+let stickObs=null;
+function stickHead(){const h=$('header'),p=$('.stick');if(!p)return;
+  const set=()=>{const hh=h.offsetHeight;document.documentElement.style.setProperty('--hh',hh+'px');document.documentElement.style.setProperty('--jt',(hh+p.offsetHeight-1)+'px')};
+  if(stickObs)stickObs.disconnect();
+  if(window.ResizeObserver){stickObs=new ResizeObserver(set);stickObs.observe(p);stickObs.observe(h)}
+  set()}
 async function pgScan(){page.onclick=null;
   document.documentElement.style.setProperty('--hh',($('header').offsetHeight||60)+'px');
   const hand=LS.get('osc_hand')==='1',auto=LS.get('osc_auto')!=='0';
   page.innerHTML=`<div class="panel stick"><div class="inputrow"><input id="lpnIn" placeholder="Scan / ketik LPN lalu Enter" autocomplete="off" autocapitalize="characters" ${hand?'inputmode="none"':''}><button class="btn teal" id="btnCam" title="Kamera">📷</button><button class="btn" id="btnSave">SWEEP</button></div>
-   <div class="srow"><div id="scanMsg" class="smsg" hidden></div><span class="cn2">Hari ini: <b id="cntN">0</b></span></div><div id="qbox" class="qbox" hidden></div><div id="reader"></div></div>
+   <div class="srow"><div id="scanMsg" class="smsg" hidden></div></div><div id="qbox" class="qbox" hidden></div><div id="reader"></div></div>
    <input type="file" id="photoIn" accept="image/*" capture="environment" hidden>
    <div class="togs2" style="margin-bottom:10px"><label class="sw"><input type="checkbox" id="swHand" ${hand?'checked':''}><i></i><span>Mode scanner handheld (tanpa keyboard)</span></label>
    <label class="sw"><input type="checkbox" id="swAuto" ${auto?'checked':''}><i></i><span>Kamera: simpan otomatis</span></label></div>
   <div id="scanRes"></div>
-  <div class="row between" style="margin:14px 2px 8px"><b class="cap">JALUR PENARIKAN</b><button class="mini" id="jRef">⟳ Refresh</button></div>
+  <div class="row between" style="margin:14px 2px 8px"><div><b class="cap">JALUR PENARIKAN</b><br><small id="jTime">Update otomatis tiap 10 dtk</small></div><button class="mini nw" id="jRef">⟳ Refresh</button></div>
   <div class="tabs4" id="jTabs"></div><input id="jq" placeholder="Cari LC / line / pintu / tujuan..." style="margin:10px 0"><div class="tw" id="jTbl"></div>`;
+  stickHead();
   $('#lpnIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const v=e.target.value;e.target.value='';addQ(v)}};
   $('#lpnIn').onblur=()=>{if($('#swHand')&&$('#swHand').checked&&CUR==='scan'&&$('#modal').hidden)setTimeout(()=>{const i=$('#lpnIn');if(i&&document.activeElement===document.body)i.focus()},80)};
   $('#btnSave').onclick=doSweep;
@@ -288,15 +329,24 @@ async function pgScan(){page.onclick=null;
     catch(err){setMsg('Barcode tidak terbaca. Foto lebih dekat & jelas, atau ketik LPN.','bad')}};
   $('#swHand').onchange=e=>{LS.set('osc_hand',e.target.checked?'1':'0');const i=$('#lpnIn');e.target.checked?i.setAttribute('inputmode','none'):i.removeAttribute('inputmode');focusIn()};
   $('#swAuto').onchange=e=>LS.set('osc_auto',e.target.checked?'1':'0');
-  $('#jq').oninput=drawJalur;$('#jRef').onclick=()=>run(loadJalur);
+  $('#jq').oninput=drawJalur;$('#jRef').onclick=async()=>{const b=$('#jRef');b.textContent='Memuat...';try{await loadJalur()}catch(e){if(!bgErr(e))toast(e.message,'err')}b.textContent='⟳ Refresh'};
   page.onclick=e=>{const t=e.target.closest('[data-k]');if(t){JTAB=t.dataset.k;drawJalur()}const x=e.target.closest('[data-x]');if(x){Q.splice(+x.dataset.x,1);drawQ()}};
-  drawQ();focusIn();await loadJalur();loadMine();setAuto(()=>{if(CUR==='scan')loadJalur(true)},60000)}
-async function loadJalur(quiet){try{JAL=(await call('jalur.list')).rows;drawJalur()}catch(e){if(!quiet)throw e}}
-function drawJalur(){if(CUR!=='scan'||!$('#jTbl'))return;const kats=['LK','DK','SATELIT','REGULER'];
+  drawQ();focusIn();
+  const old=getC('jalur.list');JAL=old?old.rows:null;if(old)drawJalur();else $('#jTbl').innerHTML='<p style="padding:10px">Memuat jalur...</p>';
+  if(OUT.length)setMsg(OUT.length+' LPN menunggu dikirim...','bad');
+  setAuto(()=>{if(CUR==='scan'&&!document.hidden){loadJalur(true);kirim()}},10000);
+  kirim();await loadJalur(!!old)}
+async function loadJalur(quiet){try{const d=await fresh('jalur.list');
+  if(JSON.stringify(d.rows)!==JSON.stringify(JAL)){JAL=d.rows;drawJalur()} /* gambar ulang hanya bila data berubah */
+  const t=$('#jTime');if(t)t.textContent='Update '+d.time+' • tiap 10 dtk'}
+  catch(e){const t=$('#jTime');if(t)t.textContent='Gagal update, dicoba lagi...';if(!bgErr(e)&&!quiet)throw e}}
+/* langsung update saat aplikasi dibuka kembali */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ME&&CUR==='scan')loadJalur(true)});
+const pct=v=>{const s=String(v==null?'':v).trim();if(!s)return '<span class="dash">-</span>';const t=s.replace(/%/g,'');return `<span class="pct ${parseFloat(t.replace(',','.'))>=100?'full':''}">${esc(t)}%</span>`};
+function drawJalur(){if(CUR!=='scan'||!$('#jTbl')||!JAL)return;const kats=['LK','DK','SATELIT','REGULER'];
   $('#jTabs').innerHTML=kats.map(k=>`<button class="jt ${k===JTAB?'on':''}" data-k="${k}"><b>${k}</b><small>${JAL.filter(r=>r.kat===k).length} LC</small></button>`).join('');
   const q=$('#jq').value.toLowerCase().trim(),f=JAL.filter(r=>r.kat===JTAB&&(!q||[r.lc,r.tujuan,r.line,r.pintu].join(' ').toLowerCase().includes(q)));
-  $('#jTbl').innerHTML=`<table class="jtb"><thead><tr><th>LC / TUJUAN</th><th>LINE</th><th>PINTU</th><th>STS</th></tr></thead><tbody>${f.map(r=>`<tr><td><b>${esc(r.lc)}</b><br><small>${esc(r.tujuan)}</small></td><td>${r.line?esc(r.line):'<span class="dash">-</span>'}</td><td>${r.pintu?`<span class="ptu">${esc(r.pintu)}</span>`:'<span class="ptu no">-</span>'}</td><td><span class="sts s-${esc(String(r.sts||'').toUpperCase().slice(0,1))}">${esc(String(r.sts||'-').slice(0,2))}</span></td></tr>`).join('')||'<tr><td colspan="4">Tidak ada LC pada jalur ini</td></tr>'}</tbody></table>`}
-async function loadMine(){try{const r=await call('sweep.count');const e=$('#cntN');if(e)e.textContent=r.count}catch(e){}}
+  $('#jTbl').innerHTML=`<table class="jtb"><thead><tr><th>LC / TUJUAN</th><th>%PC</th><th>%STG</th><th>LINE</th><th>PINTU</th><th>STS</th></tr></thead><tbody>${f.map(r=>`<tr><td><b>${esc(r.lc)}</b><br><small>${esc(r.tujuan)}</small></td><td>${pct(r.pc)}</td><td>${pct(r.stg)}</td><td>${r.line?esc(r.line).replace(/\+/g,'+<wbr>'):'<span class="dash">-</span>'}</td><td>${r.pintu?`<span class="ptu">${esc(r.pintu)}</span>`:'<span class="ptu no">-</span>'}</td><td><span class="sts s-${esc(String(r.sts||'').toUpperCase().slice(0,1))}">${esc(String(r.sts||'-').slice(0,2))}</span></td></tr>`).join('')||'<tr><td colspan="6">Tidak ada LC pada jalur ini</td></tr>'}</tbody></table>`}
 /* ----- antrean scan ----- */
 function drawQ(){const b=$('#qbox'),sb=$('#btnSave');if(!b||!sb)return;
   b.hidden=!Q.length;
@@ -307,27 +357,44 @@ async function addQ(raw,fromCam){const lpn=String(raw||'').trim();if(!lpn)return
   if(Q.some(x=>x.lpn.toLowerCase()===lpn.toLowerCase())){if(!fromCam){beep(false);setMsg('LPN '+lpn+' sudah ada di antrean.','bad')}return}
   const it={lpn:lpn,st:'chk'};Q.push(it);drawQ();setMsg('Antrean '+Q.length+' LPN. Tekan SWEEP untuk menyimpan.','');
   try{const r=await call('sweep.check',{lpn:lpn});
+    if(!Q.includes(it))return; /* sudah di-SWEEP, server tetap menolak LPN ganda */
     if(r.dup){it.st='dup';beep(false);setMsg('Sudah pernah discan: '+lpn+' • '+r.nama+' • '+r.tanggal,'bad')}
     else{it.st='ok';beep(true);setMsg('Antrean '+Q.length+' LPN. Tekan SWEEP untuk menyimpan.','ok')}
-  }catch(e){it.st='ok'}
+  }catch(e){if(!Q.includes(it))return;it.st='ok'}
   drawQ()}
-async function doSweep(){if(sweeping)return;sweeping=true;
-  try{const inp=$('#lpnIn'),v=inp?inp.value.trim():'';
-  if(v){inp.value='';await addQ(v)}
-  const list=Q.filter(x=>x.st==='ok');
-  if(!list.length){setMsg(Q.some(x=>x.st==='dup')?'Semua LPN di antrean sudah pernah discan. Hapus dengan tombol ✕.':(Q.length?'Sedang memeriksa LPN...':'Antrean kosong. Scan LPN dulu.'),'bad');return}
-  const x=await run(()=>call('sweep.save',{lpns:list.map(i=>i.lpn)}));
-  if(!x){beep(false);setMsg('Gagal menyimpan. Antrean masih ada, tekan SWEEP lagi.','bad');return}
-  Q=Q.filter(i=>!list.includes(i)&&i.st!=='dup');drawQ();showResult(x);loadMine();
-  const s=x.saved.length,d=(x.dups||[]).length;beep(!!s);
-  if(s){toast(s+' LPN tersimpan','ok');setMsg('Tersimpan '+s+' LPN'+(d?' • '+d+' sudah ada':''),'ok')}
-  else{toast('Tidak ada LPN baru yang tersimpan','warn');setMsg('Tidak ada yang tersimpan.','bad')}
-  if(!camOn())focusIn()}
-  finally{sweeping=false}}
+/* ----- SWEEP: layar langsung siap lagi, pengiriman berjalan di belakang ----- */
+let OUT=[],sending=false,retryT=0;
+const outKey=()=>'osc_out_'+ME.nik;
+function loadOut(){try{OUT=JSON.parse(LS.get(outKey()))||[]}catch(e){OUT=[]}}
+const saveOut=()=>{if(ME)LS.set(outKey(),JSON.stringify(OUT))};
+function doSweep(){
+  const inp=$('#lpnIn'),v=inp?inp.value.trim():'';
+  if(v){inp.value='';if(!Q.some(x=>x.lpn.toLowerCase()===v.toLowerCase()))Q.push({lpn:v,st:'ok'})}
+  const list=Q.filter(x=>x.st!=='dup').map(x=>x.lpn);
+  if(!list.length){drawQ();setMsg(Q.length?'Semua LPN di antrean sudah pernah discan. Hapus dengan tombol ✕.':'Antrean kosong. Scan LPN dulu.','bad');return}
+  Q=[];drawQ();OUT=OUT.concat(list);saveOut();
+  setMsg('Mengirim '+OUT.length+' LPN... silakan lanjut scan.','');
+  if(!camOn())focusIn();
+  kirim()}
+async function kirim(){
+  if(sending||!ME||!OUT.length)return;
+  sending=true;clearTimeout(retryT);
+  const owner=ME.nik,batch=OUT.slice(0,300);let ok=false;
+  try{const x=await call('sweep.save',{lpns:batch});ok=true;
+    if(ME&&ME.nik===owner){OUT.splice(0,batch.length);saveOut();showResult(x);
+      const s=x.saved.length,d=(x.dups||[]).length;beep(!!s&&!d);
+      if(s)toast(s+' LPN tersimpan','ok');else toast('Tidak ada LPN baru yang tersimpan','warn');
+      setMsg('Tersimpan '+s+' LPN'+(d?' • '+d+' sudah pernah discan':''),d?'bad':'ok')}
+  }catch(e){
+    if(!bgErr(e)){beep(false);toast('Belum tersimpan: '+e.message,'err');setMsg(OUT.length+' LPN BELUM tersimpan. Dicoba lagi otomatis.','bad');retryT=setTimeout(kirim,10000)}
+  }
+  sending=false;
+  if(ok&&OUT.length)kirim()}
+window.addEventListener('online',()=>kirim());
 function showResult(x){const s=x.saved||[],d=x.dups||[];
   $('#scanRes').innerHTML=`<div class="res ${s.length?'green':'red'}"><div class="rt">${s.length?'✅ '+s.length+' LPN TERSIMPAN':'⚠️ TIDAK ADA YANG TERSIMPAN'}</div>${s.length?`<p style="margin:0">${s.slice(0,10).map(esc).join(', ')}${s.length>10?' ...':''} • ${esc(ME.nama)}</p>`:''}${d.length?`<p style="margin:8px 0 0;color:#991B1B"><b>Sudah pernah discan (${d.length}):</b> ${d.map(i=>esc(i.lpn)+' ('+esc(i.nama)+', '+esc(i.tanggal)+')').join('; ')}</p>`:''}</div>`}
 /* ===== kamera: scan kontinu, tanpa kotak pembatas, seluruh frame dibaca ===== */
-let camStream=null,camRAF=0,camDet=null,camLast={t:'',at:0},camChain=Promise.resolve(),sweeping=false;
+let camStream=null,camRAF=0,camDet=null,camLast={t:'',at:0},camChain=Promise.resolve();
 const camOn=()=>!!(camStream||qr);
 const LASER='<div class="laser"></div>';
 function camFlash(){const r=$('#reader');if(!r)return;r.classList.add('hit');setTimeout(()=>r.classList.remove('hit'),350)}
@@ -337,9 +404,8 @@ function camHit(txt){const l=String(txt||'').trim();if(!l||camLock)return;
   camLock=true;
   camChain=camChain.then(async()=>{
     await stopCam();
-    await addQ(l);
-    if($('#swAuto')&&$('#swAuto').checked)await doSweep();
-    else focusIn()
+    if($('#swAuto')&&$('#swAuto').checked){if(!Q.some(x=>x.lpn.toLowerCase()===l.toLowerCase()))Q.push({lpn:l,st:'ok'});doSweep()}
+    else{addQ(l);focusIn()}
   }).catch(()=>{}).then(()=>{camLock=false})}
 function camFormats(){
   try{const F=Html5QrcodeSupportedFormats;return [F.CODE_128,F.CODE_39,F.QR_CODE,F.EAN_13,F.EAN_8,F.ITF,F.UPC_A,F.CODE_93]}catch(e){return undefined}}
@@ -386,7 +452,11 @@ async function stopCam(){cancelAnimationFrame(camRAF);
 
 /* ---------- update data line ---------- */
 const UDL_Q=['Kosong','Stok storing','Pentalan','Damage','Jalur pintu','Flowthru LK','Pet Kingdom'];
-async function pgUdl(){page.onclick=null;let data=await call('udl.list'),fl='ALL';
+let udlVer=0,udlBusy=0,udlChain=Promise.resolve();
+async function pgUdl(){page.onclick=null;let data=getC('udl.list'),fl='ALL';
+  if(!data){page.innerHTML='<div class="panel">Memuat data line...</div>';data=await fresh('udl.list');if(CUR!=='udl')return}
+  /* hasil refresh diabaikan bila ada perubahan yang sedang / baru dikirim */
+  const refresh=async()=>{const v=udlVer;try{const d=await call('udl.list');if(v!==udlVer||udlBusy||CUR!=='udl')return;data=d;setC('udl.list',d);draw()}catch(e){bgErr(e)}};
   const kind=r=>{const k=r.ket.toLowerCase();return !k?'BLANK':k==='kosong'?'KOSONG':/^\d{5,}[a-z]\d+$/i.test(r.ket)?'LC':'LAIN'};
   const KL={KOSONG:'KOSONG',LC:'TERISI LC',LAIN:'LAINNYA',BLANK:'BELUM DIISI'},KB={KOSONG:'READY',LC:'AVAILABLE',LAIN:'PROSES',BLANK:'VOID'};
   page.innerHTML=`<div class="panel"><div class="row between"><h3>📝 Update Data Line</h3>${ME.role==='ADMIN'?'<button class="mini" id="uAdd">➕ Line</button>':''}</div>
@@ -400,25 +470,34 @@ async function pgUdl(){page.onclick=null;let data=await call('udl.list'),fl='ALL
       <p><small>Pintu:</small> <b>${esc(r.pintu||'-')}</b> &nbsp;•&nbsp; <small>Update:</small> ${esc(r.tanggal||'-')}</p>
       <p class="ket">${esc(r.ket||'(belum diisi)')}</p>${r.sts?`<p><span class="bd PROSES">${esc(r.sts)}</span></p>`:''}
       <div class="${kind(r)==='KOSONG'?'one':'two'}">${kind(r)==='KOSONG'?'':`<button class="mini ok" data-k="${i}">✅ Kosong</button>`}<button class="mini" data-e="${i}">✏️ Edit</button></div></div>`).join('')||'<p>Tidak ada line.</p>'};
-  const save=async(r,v)=>{const b={row:r.row,line:r.line,ket:v.ket};
-    const x=await run(()=>call('udl.update',b));if(x){toast(`${r.line} → ${v.ket}`,'ok');data=await call('udl.list');draw();return true}return false};
+  const save=async(r,v)=>{const ket=v.ket.trim();if(!ket){toast('Keterangan wajib diisi.','err');return false}
+    const b={row:r.row,line:r.line,ket:ket};
+    r.ket=ket;r.tanggal=new Date().toLocaleDateString('en-GB');setC('udl.list',data);draw(); /* tampilan langsung berubah */
+    udlVer++;udlBusy++;
+    udlChain=udlChain.then(()=>call('udl.update',b)).then(()=>toast(`${b.line} → ${ket} tersimpan`,'ok'))
+      .catch(e=>{if(!bgErr(e))toast(`${b.line} GAGAL disimpan: ${e.message}`,'err')})
+      .then(()=>{udlBusy--;udlVer++;if(!udlBusy&&ME)return refresh()});
+    return true};
   const edit=r=>{
     openModal('✏️ '+esc(r.line),`<label>Keterangan</label><input id="uK" value="${esc(r.ket)}" placeholder="Kosong / nomor LC / keterangan lain" autocomplete="off"><div class="chips">${UDL_Q.map(q=>`<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`,
       async()=>save(r,{ket:$('#uK').value}));
-    $$('[data-q]','#mbody').forEach(b=>b.onclick=()=>{$('#uK').value=b.dataset.q})};
+    $$('[data-q]',$('#mbody')).forEach(b=>b.onclick=()=>{$('#uK').value=b.dataset.q})};
   draw();$('#uq').oninput=draw;
   page.onclick=async e=>{const c=e.target.closest('[data-f]'),k=e.target.closest('[data-k]'),ed=e.target.closest('[data-e]'),ad=e.target.closest('#uAdd');
     if(c){fl=c.dataset.f;draw()}
     if(k){const r=data.rows[k.dataset.k];if(confirm(`${r.line} sudah KOSONG?\n(Keterangan sebelumnya: ${r.ket||'-'})`))await save(r,{ket:'Kosong'})}
     if(ed)edit(data.rows[ed.dataset.e]);
-    if(ad)openModal('➕ Tambah Line','<label>Nama Line</label><input id="nL" placeholder="Line 38"><label>Pintu</label><input id="nP"><label>Keterangan</label><input id="nK" value="Kosong">',async()=>{const x=await call('udl.add',{line:$('#nL').value,pintu:$('#nP').value,ket:$('#nK').value});toast('Line ditambahkan','ok');data=await call('udl.list');draw();return x})};
-  setAuto(async()=>{if(CUR!=='udl'||!$('#modal').hidden)return;try{data=await call('udl.list');draw()}catch(e){}})}
+    if(ad)openModal('➕ Tambah Line','<label>Nama Line</label><input id="nL" placeholder="Line 38"><label>Pintu</label><input id="nP"><label>Keterangan</label><input id="nK" value="Kosong">',async()=>{const x=await call('udl.add',{line:$('#nL').value,pintu:$('#nP').value,ket:$('#nK').value});toast('Line ditambahkan','ok');udlVer++;await refresh();return x})};
+  setAuto(()=>{if(CUR==='udl'&&$('#modal').hidden)refresh()});refresh()}
 
 /* ---------- history LPN ---------- */
 async function pgHistory(){page.onclick=null;
   page.innerHTML=`<div class="panel"><h3>🔎 History LPN</h3><small>Cek LPN yang sudah discan (sheet DATA SWEEP).</small>
    <div class="inputrow" style="margin-top:8px"><input id="hq" placeholder="Ketik / scan LPN" autocomplete="off" autocapitalize="characters"><button class="btn" id="hGo">Cari</button></div><small id="hS"></small></div><div id="hR"></div>`;
-  const load=async()=>{const q=$('#hq').value.trim(),r=await run(()=>call('lpn.search',{q}));if(!r)return;
+  let seq=0;
+  const load=async()=>{const q=$('#hq').value.trim(),n=++seq;$('#hS').textContent='Mencari...';let r;
+    try{r=await call('lpn.search',{q})}catch(e){if(!bgErr(e)&&$('#hS'))$('#hS').textContent=e.message;return}
+    if(n!==seq||CUR!=='history')return;
     $('#hS').textContent=q?`${r.items.length} hasil`:'100 scan terakhir';
     if(!r.items.length){$('#hR').innerHTML=q?`<div class="res red"><div class="rt">❌ "${esc(q)}" BELUM PERNAH DISCAN</div></div>`:'<div class="panel">Belum ada data.</div>';return}
     $('#hR').innerHTML=`<div class="tw"><table><thead><tr><th>Tanggal</th><th>LPN</th><th>NIK</th><th>Nama</th></tr></thead><tbody>${r.items.map(i=>`<tr><td>${esc(i.waktu)}</td><td><b>${esc(i.lpn)}</b></td><td>${esc(i.nik)}</td><td>${esc(i.nama)}</td></tr>`).join('')}</tbody></table></div>`};
@@ -427,12 +506,10 @@ async function pgHistory(){page.onclick=null;
 
 /* ---------- productivity race ---------- */
 async function pgRace(){page.onclick=null;
-  page.innerHTML=`<div class="row between" style="margin-bottom:10px"><b class="cap">PRODUCTIVITY RACE • ALL</b><button class="mini" id="rRef">⟳ Refresh</button></div><div id="raceBody"></div>`;
-  const load=async(quiet)=>{const req=()=>call('prod',{});let r;
-    if(quiet){try{r=await req()}catch(e){return}}else r=await run(req);
-    if(!r||CUR!=='race')return;drawRace(r)};
-  $('#rRef').onclick=()=>load();
-  await load();setAuto(()=>load(true),60000)}
+  const load=()=>live('race','prod',r=>{
+    page.innerHTML=`<div class="row between" style="margin-bottom:10px"><b class="cap">PRODUCTIVITY RACE • ALL</b><button class="mini" id="rRef">⟳ Refresh</button></div><div class="upd" id="upd"></div><div id="raceBody"></div>`;
+    $('#rRef').onclick=load;drawRace(r)});
+  await load();if(CUR==='race')setAuto(load,60000)}
 function drawRace(r){const R=r.rows,top=[R[1],R[0],R[2]],cls=['p2','p1','p3'],medal=['🥈','🥇','🥉'];
   if(!R.length){$('#raceBody').innerHTML='<div class="panel">Belum ada data di sheet PRODUKTIFITY SWEEPER.</div>';return}
   $('#raceBody').innerHTML=`<div class="grid cards"><div class="card"><small>Total CBM Tim</small><b>${num(r.total)}</b></div><div class="card"><small>Anggota Tim</small><b>${R.length}</b></div><div class="card g"><small>CBM Tertinggi</small><b style="font-size:18px">${esc(R[0].nama)}</b><em>${num(R[0].total)} CBM</em></div></div>
