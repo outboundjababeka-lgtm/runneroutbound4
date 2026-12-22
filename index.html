@@ -323,7 +323,6 @@ async function pgScan(){page.onclick=null;
    <input type="file" id="photoIn" accept="image/*" capture="environment" hidden>
    <div class="togs2" style="margin-bottom:10px"><label class="sw"><input type="checkbox" id="swHand" ${hand?'checked':''}><i></i><span>Mode scanner handheld (tanpa keyboard)</span></label>
    <label class="sw"><input type="checkbox" id="swAuto" ${auto?'checked':''}><i></i><span>Kamera: simpan otomatis</span></label></div>
-  <div id="scanRes"></div>
   <div class="row between" style="margin:14px 2px 8px"><div><b class="cap">JALUR PENARIKAN</b><br><small id="jTime">Update otomatis tiap 10 dtk</small></div><button class="mini nw" id="jRef">⟳ Refresh</button></div>
   <div class="tabs4" id="jTabs"></div><input id="jq" placeholder="Cari LC / line / pintu / tujuan..." style="margin:10px 0"><div class="tw" id="jTbl"></div>`;
   stickHead();
@@ -388,18 +387,18 @@ async function kirim(){
   sending=true;clearTimeout(retryT);
   const owner=ME.nik,batch=OUT.slice(0,300);let ok=false;
   try{const x=await call('sweep.save',{lpns:batch});ok=true;
-    if(ME&&ME.nik===owner){OUT.splice(0,batch.length);saveOut();showResult(x);
+    if(ME&&ME.nik===owner){OUT.splice(0,batch.length);saveOut();
       const s=x.saved.length,d=(x.dups||[]).length;beep(!!s&&!d);
-      if(s)toast(s+' LPN tersimpan','ok');else toast('Tidak ada LPN baru yang tersimpan','warn');
-      setMsg('Tersimpan '+s+' LPN'+(d?' • '+d+' sudah pernah discan':''),d?'bad':'ok')}
+            const m='Tersimpan '+s+' LPN'+(d?' • sudah pernah discan: '+x.dups.map(i=>i.lpn+' ('+i.nama+')').join(', '):'');
+      setMsg(m,d?'bad':'ok');
+      if(!d)setTimeout(()=>{const e=$('#scanMsg');if(e&&e.textContent===m)setMsg('')},4000);
+      if(CUR!=='scan')toast(m,d?'warn':'ok')}
   }catch(e){
     if(!bgErr(e)){beep(false);toast('Belum tersimpan: '+e.message,'err');setMsg(OUT.length+' LPN BELUM tersimpan. Dicoba lagi otomatis.','bad');retryT=setTimeout(kirim,10000)}
   }
   sending=false;
   if(ok&&OUT.length)kirim()}
 window.addEventListener('online',()=>kirim());
-function showResult(x){const s=x.saved||[],d=x.dups||[];
-  $('#scanRes').innerHTML=`<div class="res ${s.length?'green':'red'}"><div class="rt">${s.length?'✅ '+s.length+' LPN TERSIMPAN':'⚠️ TIDAK ADA YANG TERSIMPAN'}</div>${s.length?`<p style="margin:0">${s.slice(0,10).map(esc).join(', ')}${s.length>10?' ...':''} • ${esc(ME.nama)}</p>`:''}${d.length?`<p style="margin:8px 0 0;color:#991B1B"><b>Sudah pernah discan (${d.length}):</b> ${d.map(i=>esc(i.lpn)+' ('+esc(i.nama)+', '+esc(i.tanggal)+')').join('; ')}</p>`:''}</div>`}
 /* ===== kamera: scan kontinu, tanpa kotak pembatas, seluruh frame dibaca ===== */
 let camStream=null,camRAF=0,camDet=null,camLast={t:'',at:0},camChain=Promise.resolve();
 const camOn=()=>!!(camStream||qr);
