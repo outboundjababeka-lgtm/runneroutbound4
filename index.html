@@ -172,7 +172,7 @@ td.lo{background:#FEE2E2!important;color:#B91C1C;font-weight:700}
 <div id="bk"></div>
 <div id="modal" hidden><div class="mb" id="mbody"></div></div>
 
-<section id="login">
+<section id="login" hidden>
   <form class="lbox" id="loginForm" autocomplete="on">
     <div class="logo">📦</div>
     <h1>RUNNER OUTBOUND</h1><small>Control &amp; Productivity System</small>
@@ -180,6 +180,7 @@ td.lo{background:#FEE2E2!important;color:#B91C1C;font-weight:700}
     <label>Password</label><input id="pw" type="password" autocomplete="current-password" required>
     <div style="height:18px"></div>
     <button class="btn big" type="submit">Masuk</button>
+    <button class="btn alt" type="button" id="btnBack" style="width:100%;margin-top:8px">← Jalur Penarikan</button>
   </form>
 </section>
 
@@ -187,7 +188,7 @@ td.lo{background:#FEE2E2!important;color:#B91C1C;font-weight:700}
   <aside id="side"><div class="brand">📦 RUNNER OUTBOUND<small>Warehouse Control Tower</small></div><nav id="nav"></nav>
     <div style="margin-top:auto"><div class="nv" id="btnOut">🚪 Keluar</div></div></aside>
   <div id="main">
-    <header><button id="menuBtn">☰</button><div class="grow"><b id="hName"></b><br><small id="hRole"></small></div><div id="clock"></div></header>
+    <header><button id="menuBtn">☰</button><div class="grow"><b id="hName"></b><br><small id="hRole"></small></div><div id="clock"></div><button class="btn" id="btnIn" style="padding:7px 14px" hidden>Masuk</button></header>
     <main id="page"></main>
     <nav id="bnav"><button data-p="dashboard"><span>🏠</span>HOME</button><button data-p="scan"><span>📦</span>SCAN</button><button data-p="udl"><span>📝</span>LINE</button><button data-p="history"><span>🕒</span>RIWAYAT</button></nav>
   </div>
@@ -238,7 +239,12 @@ function call(action,p){
 }
 async function run(fn){busy(true);try{return await fn()}catch(e){toast(e.message,'err');if(/Sesi/.test(e.message))doLogout(true);return null}finally{busy(false)}}
 function beep(ok){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=ok?880:220;g.gain.value=.15;o.start();o.stop(a.currentTime+(ok?.12:.4));navigator.vibrate&&navigator.vibrate(ok?60:[120,60,120])}catch(e){}}
-function setAuto(fn,ms){clearInterval(autoTimer);autoTimer=fn?setInterval(fn,ms||30000):null}
+/* hemat baterai: tidak update saat layar mati; bila 2 menit tidak disentuh, cukup tiap 60 detik */
+let lastTouch=Date.now(),lastAuto=0;
+['pointerdown','keydown','scroll','touchstart'].forEach(e=>addEventListener(e,()=>{lastTouch=Date.now()},{passive:true,capture:true}));
+function setAuto(fn,ms){clearInterval(autoTimer);lastAuto=Date.now();autoTimer=fn?setInterval(()=>{const n=Date.now();
+  if(document.hidden||(n-lastTouch>120000&&n-lastAuto<59000))return;lastAuto=n;fn()},ms||30000):null}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCam();else lastTouch=Date.now()});
 function openModal(title,html,onSave,label){const b=$('#mbody');b.innerHTML=`<h3>${title}</h3>${html}<div class="two" style="margin-top:16px"><button class="btn alt" id="mCancel">Batal</button><button class="btn" id="mSave">${label||'Simpan'}</button></div>`;$('#modal').hidden=false;$('#mCancel').onclick=closeModal;$('#mSave').onclick=async()=>{const r=await run(onSave);if(r)closeModal()}}
 function closeModal(){$('#modal').hidden=true}
 function avatar(u){const i=(u.nama||'?').split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();return `<span class="av">${u.foto?`<img src="${esc(u.foto)}" referrerpolicy="no-referrer" onerror="this.parentNode.textContent='${esc(i)}'">`:esc(i)}</span>`}
@@ -262,21 +268,23 @@ async function live(name,action,draw){
 const prefetch=()=>['jalur.list','udl.list','prod'].forEach(a=>fresh(a).catch(()=>{}));
 
 /* ---------- auth ---------- */
-$('#loginForm').onsubmit=async e=>{e.preventDefault();const b=$('#loginForm button');if(b.disabled)return;b.disabled=true;b.textContent='Memproses...';
+$('#loginForm').onsubmit=async e=>{e.preventDefault();const b=$('#loginForm button[type=submit]');if(b.disabled)return;b.disabled=true;b.textContent='Memproses...';
   try{const r=await call('login',{nik:$('#nik').value,password:$('#pw').value});TOKEN=r.token;LS.set('osc_t',TOKEN);LS.set('osc_u',JSON.stringify(r.user));startApp(r.user)}
   catch(err){toast(err.message,'err')}
   finally{b.disabled=false;b.textContent='Masuk'}};
 function boot(){
   let t=LS.get('osc_t'),u=null;try{u=JSON.parse(LS.get('osc_u'))}catch(e){}
   if(t&&u){TOKEN=t;startApp(u);call('me').catch(bgErr);return} /* langsung masuk, sesi dicek di belakang */
-  $('#login').hidden=false;
-  call('ping').catch(()=>{}); /* bangunkan server selagi user mengetik */
+  showGuest();
+  call('ping').catch(()=>{}); /* bangunkan server */
 }
-async function startApp(u){ME=u;$('#login').hidden=true;$('#app').hidden=false;$('#hName').textContent=u.nama;$('#hRole').textContent=u.nik+' • '+u.jabatan;
+$('#btnIn').onclick=()=>askLogin();$('#btnBack').onclick=showGuest;
+async function startApp(u){ME=u;$('#login').hidden=true;$('#app').hidden=false;$('#menuBtn').hidden=false;$('#btnIn').hidden=true;$('#hName').textContent=u.nama;$('#hRole').textContent=u.nik+' • '+u.jabatan;
   $('#nav').innerHTML=Object.keys(PAGES).filter(k=>k!=='admin'||u.role==='ADMIN').map(k=>`<div class="nv" data-p="${k}">${PAGES[k][0]} ${PAGES[k][1]}</div>`).join('');
   MEM={};FLY={};loadOut();
-  showPage('dashboard');prefetch();kirim()}
-async function doLogout(silent){if(!silent)call('logout').catch(()=>{});try{localStorage.removeItem('osc_t');localStorage.removeItem('osc_u')}catch(e){}TOKEN=null;ME=null;Q=[];OUT=[];MEM={};FLY={};closeModal();setAuto(null);stopCam();$('#app').hidden=true;$('#login').hidden=false;$('#pw').value=''}
+  const go=NEXT&&(NEXT!=='admin'||u.role==='ADMIN')?NEXT:'dashboard';NEXT=null;
+  showPage(go);prefetch();kirim()}
+async function doLogout(silent){if(!silent)call('logout').catch(()=>{});try{localStorage.removeItem('osc_t');localStorage.removeItem('osc_u')}catch(e){}TOKEN=null;ME=null;Q=[];OUT=[];MEM={};FLY={};closeModal();setAuto(null);stopCam();$('#pw').value='';showGuest()}
 $('#btnOut').onclick=()=>doLogout();
 function menuOpen(on){$('#side').classList.toggle('open',on);$('#bk').classList.toggle('on',on)}
 $('#menuBtn').onclick=()=>menuOpen(!$('#side').classList.contains('open'));
@@ -288,7 +296,7 @@ setInterval(()=>{const d=new Date();$('#clock').innerHTML='<span class="cd">'+d.
 
 /* ---------- router ---------- */
 const PAGES={udl:['📝','Update Data Line',pgUdl],dashboard:['🏠','Dashboard',pgDash],scan:['📦','Scan LPN',pgScan],history:['🔎','History LPN',pgHistory],race:['🏆','Productivity Race',pgRace],admin:['⚙️','Admin',pgAdmin]};
-async function showPage(n,arg){CUR=n;setAuto(null);stopCam();
+async function showPage(n,arg){if(!ME){askLogin(n);return}CUR=n;setAuto(null);stopCam();
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   $$('.nv[data-p]').forEach(e=>e.classList.toggle('on',e.dataset.p===n));$$('#bnav [data-p]').forEach(e=>e.classList.toggle('on',e.dataset.p===n));window.scrollTo(0,0);
   try{await PAGES[n][2](arg)}catch(e){if(!bgErr(e))toast(e.message,'err')}}
@@ -316,6 +324,22 @@ function stickHead(){const h=$('header'),p=$('.stick');if(!p)return;
   if(stickObs)stickObs.disconnect();
   if(window.ResizeObserver){stickObs=new ResizeObserver(set);stickObs.observe(p);stickObs.observe(h)}
   set()}
+const jalurHtml=()=>`<div class="row between" style="margin:14px 2px 8px"><div><b class="cap">JALUR PENARIKAN</b><br><small id="jTime">Update otomatis</small></div><button class="mini nw" id="jRef">⟳ Refresh</button></div>
+  <div class="tabs4" id="jTabs"></div><input id="jq" placeholder="Cari LC / line / pintu / tujuan..." style="margin:10px 0"><div class="tw" id="jTbl"></div>`;
+function bindJalur(){
+  $('#jq').oninput=drawJalur;$('#jRef').onclick=async()=>{const b=$('#jRef');b.textContent='Memuat...';try{await loadJalur()}catch(e){if(!bgErr(e))toast(e.message,'err')}b.textContent='⟳ Refresh'};}
+/* ---------- tampilan awal tanpa login: hanya Jalur Penarikan ---------- */
+let NEXT=null;
+function showGuest(){CUR='guest';setAuto(null);stopCam();NEXT=null;
+  $('#login').hidden=true;$('#app').hidden=false;
+  $('#menuBtn').hidden=true;$('#btnIn').hidden=false;$('#hName').textContent='RUNNER OUTBOUND';$('#hRole').textContent='Jalur Penarikan';
+  $$('#bnav [data-p]').forEach(e=>e.classList.remove('on'));
+  page.innerHTML=jalurHtml();bindJalur();
+  page.onclick=e=>{const t=e.target.closest('[data-k]');if(t){JTAB=t.dataset.k;drawJalur()}};
+  document.documentElement.style.setProperty('--jt',$('header').offsetHeight+'px');
+  JAL=null;$('#jTbl').innerHTML='<p style="padding:10px">Memuat jalur...</p>';window.scrollTo(0,0);
+  loadJalur(true);setAuto(()=>{if(CUR==='guest'&&!document.hidden)loadJalur(true)},10000)}
+function askLogin(n){NEXT=n||null;CUR='login';setAuto(null);$('#app').hidden=true;$('#login').hidden=false;call('ping').catch(()=>{})}
 async function pgScan(){page.onclick=null;
   document.documentElement.style.setProperty('--hh',($('header').offsetHeight||60)+'px');
   const hand=LS.get('osc_hand')==='1',auto=LS.get('osc_auto')!=='0';
@@ -324,8 +348,7 @@ async function pgScan(){page.onclick=null;
    <input type="file" id="photoIn" accept="image/*" capture="environment" hidden>
    <div class="togs2" style="margin-bottom:10px"><label class="sw"><input type="checkbox" id="swHand" ${hand?'checked':''}><i></i><span>Mode scanner handheld (tanpa keyboard)</span></label>
    <label class="sw"><input type="checkbox" id="swAuto" ${auto?'checked':''}><i></i><span>Kamera: simpan otomatis</span></label></div>
-  <div class="row between" style="margin:14px 2px 8px"><div><b class="cap">JALUR PENARIKAN</b><br><small id="jTime">Update otomatis tiap 10 dtk</small></div><button class="mini nw" id="jRef">⟳ Refresh</button></div>
-  <div class="tabs4" id="jTabs"></div><input id="jq" placeholder="Cari LC / line / pintu / tujuan..." style="margin:10px 0"><div class="tw" id="jTbl"></div>`;
+  ${jalurHtml()}`;
   stickHead();getDetector().catch(()=>{});
   $('#lpnIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const v=e.target.value;e.target.value='';addQ(v)}};
   $('#lpnIn').onblur=()=>{if($('#swHand')&&$('#swHand').checked&&CUR==='scan'&&$('#modal').hidden)setTimeout(()=>{const i=$('#lpnIn');if(i&&document.activeElement===document.body)i.focus()},80)};
@@ -336,7 +359,7 @@ async function pgScan(){page.onclick=null;
     catch(err){setMsg('Barcode tidak terbaca. Foto lebih dekat & jelas, atau ketik LPN.','bad')}};
   $('#swHand').onchange=e=>{LS.set('osc_hand',e.target.checked?'1':'0');const i=$('#lpnIn');e.target.checked?i.setAttribute('inputmode','none'):i.removeAttribute('inputmode');focusIn()};
   $('#swAuto').onchange=e=>LS.set('osc_auto',e.target.checked?'1':'0');
-  $('#jq').oninput=drawJalur;$('#jRef').onclick=async()=>{const b=$('#jRef');b.textContent='Memuat...';try{await loadJalur()}catch(e){if(!bgErr(e))toast(e.message,'err')}b.textContent='⟳ Refresh'};
+  bindJalur();
   page.onclick=e=>{const t=e.target.closest('[data-k]');if(t){JTAB=t.dataset.k;drawJalur()}const x=e.target.closest('[data-x]');if(x){Q.splice(+x.dataset.x,1);drawQ()}};
   drawQ();focusIn();
   const old=getC('jalur.list');JAL=old?old.rows:null;if(old)drawJalur();else $('#jTbl').innerHTML='<p style="padding:10px">Memuat jalur...</p>';
@@ -345,12 +368,12 @@ async function pgScan(){page.onclick=null;
   kirim();await loadJalur(!!old)}
 async function loadJalur(quiet){try{const d=await fresh('jalur.list');
   if(JSON.stringify(d.rows)!==JSON.stringify(JAL)){JAL=d.rows;drawJalur()} /* gambar ulang hanya bila data berubah */
-  const t=$('#jTime');if(t)t.textContent='Update '+d.time+' • tiap 10 dtk'}
+  const t=$('#jTime');if(t)t.textContent='Update '+d.time+' • otomatis'}
   catch(e){const t=$('#jTime');if(t)t.textContent='Gagal update, dicoba lagi...';if(!bgErr(e)&&!quiet)throw e}}
 /* langsung update saat aplikasi dibuka kembali */
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ME&&CUR==='scan')loadJalur(true)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(CUR==='scan'||CUR==='guest'))loadJalur(true)});
 const pct=v=>{const s=String(v==null?'':v).trim();if(!s)return '<span class="dash">-</span>';const t=s.replace(/%/g,'');return `<span class="pct ${parseFloat(t.replace(',','.'))>=100?'full':''}">${esc(t)}%</span>`};
-function drawJalur(){if(CUR!=='scan'||!$('#jTbl')||!JAL)return;const kats=['LK','DK','SATELIT','REGULER'];
+function drawJalur(){if((CUR!=='scan'&&CUR!=='guest')||!$('#jTbl')||!JAL)return;const kats=['LK','DK','SATELIT','REGULER'];
   $('#jTabs').innerHTML=kats.map(k=>`<button class="jt ${k===JTAB?'on':''}" data-k="${k}"><b>${k}</b><small>${JAL.filter(r=>r.kat===k).length} LC</small></button>`).join('');
   const q=$('#jq').value.toLowerCase().trim(),f=JAL.filter(r=>r.kat===JTAB&&(!q||[r.lc,r.tujuan,r.line,r.pintu].join(' ').toLowerCase().includes(q)));
   $('#jTbl').innerHTML=`<table class="jtb"><thead><tr><th>LC / TUJUAN</th><th>%PC</th><th>%STG</th><th>LINE</th><th>PINTU</th><th>STS</th></tr></thead><tbody>${f.map(r=>`<tr><td><b>${esc(r.lc)}</b><br><small>${esc(r.tujuan)}</small></td><td>${pct(r.pc)}</td><td>${pct(r.stg)}</td><td>${r.line?esc(r.line).replace(/\+/g,'+<wbr>'):'<span class="dash">-</span>'}</td><td>${r.pintu?`<span class="ptu">${esc(r.pintu)}</span>`:'<span class="ptu no">-</span>'}</td><td><span class="sts s-${esc(String(r.sts||'').toUpperCase().slice(0,1))}">${esc(String(r.sts||'-').slice(0,2))}</span></td></tr>`).join('')||'<tr><td colspan="6">Tidak ada LC pada jalur ini</td></tr>'}</tbody></table>`}
@@ -401,7 +424,7 @@ async function kirim(){
   if(ok&&OUT.length)kirim()}
 window.addEventListener('online',()=>kirim());
 /* ===== kamera: scan kontinu, tanpa kotak pembatas, seluruh frame dibaca ===== */
-let camStream=null,camRAF=0,camDet=null,camLast={t:'',at:0},camChain=Promise.resolve();
+let camOff=0,camStream=null,camRAF=0,camDet=null,camLast={t:'',at:0},camChain=Promise.resolve();
 const camOn=()=>!!(camStream||qr);
 const LASER='<div class="frame"></div><div class="laser"></div>';
 function camFlash(){const r=$('#reader');if(!r)return;r.classList.add('hit');setTimeout(()=>r.classList.remove('hit'),350)}
@@ -436,7 +459,7 @@ async function readFrame(v,cv){
   const hit=(await camDet.detect(cv)).filter(r=>r.boundingBox.y-tol<=mid&&r.boundingBox.y+r.boundingBox.height+tol>=mid).sort((a,b)=>dist(a)-dist(b))[0];
   return hit?hit.rawValue:null}
 async function startNative(){
-  const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+  const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:24,max:30}}});
   const v=document.createElement('video');v.setAttribute('playsinline','');v.muted=true;v.srcObject=st;
   const box=$('#reader');box.innerHTML='';box.appendChild(v);box.insertAdjacentHTML('beforeend',LASER);
   camStream=st;await v.play();
@@ -448,13 +471,13 @@ async function startNative(){
       try{const t=await readFrame(v,cv);
         if(t&&camStream===st){if(t===last&&Date.now()-at<800)camHit(t);last=t;at=Date.now()} /* harus terbaca sama 2x */
       }catch(e){}working=false}
-    camRAF=requestAnimationFrame(loop)};
+    camRAF=setTimeout(loop,120)}; /* jeda antar pembacaan: hemat baterai */
   loop()}
 /* cadangan (iPhone/Safari dll): html5-qrcode tanpa qrbox = seluruh frame dibaca */
 async function startLib(){
   const fm=camFormats(),cfg={experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false};if(fm)cfg.formatsToSupport=fm;
   qr=new Html5Qrcode('reader',cfg);
-  const run={fps:30,disableFlip:true};
+  const run={fps:10,disableFlip:true};
   try{await qr.start({facingMode:'environment'},Object.assign({videoConstraints:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:'continuous'}]}},run),camHit,()=>{})}
   catch(e1){await qr.start({facingMode:'environment'},run,camHit,()=>{})}
   $('#reader').insertAdjacentHTML('beforeend',LASER)}
@@ -468,9 +491,10 @@ async function toggleCam(){if(camOn()){await stopCam();return}
     let ok=false;
     if(camDet){try{await startNative();ok=true}catch(e){await stopCam()}}
     if(!ok){if(typeof Html5Qrcode==='undefined')throw new Error('lib');await startLib()}
+    clearTimeout(camOff);camOff=setTimeout(async()=>{await stopCam();setMsg('Kamera dimatikan otomatis untuk hemat baterai. Tekan 📷 untuk scan lagi.','')},45000);
     $('#btnCam').textContent='⏹';setMsg('Arahkan garis merah ke barcode LPN.')}
   catch(e){await stopCam();camBlocked=true;setMsg('⚠ Kamera live diblokir / izin ditolak. Izinkan kamera di pengaturan browser, atau tekan tombol kamera lagi untuk mode foto.','bad')}}
-async function stopCam(){cancelAnimationFrame(camRAF);
+async function stopCam(){clearTimeout(camRAF);clearTimeout(camOff);
   if(camStream){try{camStream.getTracks().forEach(t=>t.stop())}catch(e){}camStream=null}
   if(qr){try{await qr.stop();qr.clear()}catch(e){}qr=null}
   const r=$('#reader');if(r)r.innerHTML='';
