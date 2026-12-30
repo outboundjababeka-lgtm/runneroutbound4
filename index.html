@@ -356,11 +356,11 @@ function askLogin(n){NEXT=n||null;CUR='login';setAuto(null);$('#app').hidden=tru
 async function pgScan(){page.onclick=null;
   document.documentElement.style.setProperty('--hh',($('header').offsetHeight||60)+'px');
   const hand=LS.get('osc_hand')==='1',auto=LS.get('osc_auto')!=='0';
-  page.innerHTML=`<div class="panel stick"><div class="inputrow"><input id="lpnIn" placeholder="Scan / ketik LPN lalu Enter" autocomplete="off" autocapitalize="characters" ${hand?'inputmode="none"':''}><button class="btn teal" id="btnCam" title="Kamera">📷</button><button class="btn" id="btnSave">SWEEP</button></div>
+  page.innerHTML=`<div class="togs2" style="margin-bottom:10px"><label class="sw"><input type="checkbox" id="swHand" ${hand?'checked':''}><i></i><span>Mode scanner handheld (tanpa keyboard)</span></label>
+   <label class="sw"><input type="checkbox" id="swAuto" ${auto?'checked':''}><i></i><span>Kamera: simpan otomatis</span></label></div>
+   <div class="panel stick"><div class="inputrow"><input id="lpnIn" placeholder="Scan / ketik LPN lalu Enter" autocomplete="off" autocapitalize="characters" ${hand?'inputmode="none"':''}><button class="btn" id="btnSave">SWEEP</button><button class="btn teal" id="btnCam" title="Kamera">📷</button></div>
    <div class="srow"><div id="scanMsg" class="smsg" hidden></div></div><div id="qbox" class="qbox" hidden></div><div id="reader"></div></div>
    <input type="file" id="photoIn" accept="image/*" capture="environment" hidden>
-   <div class="togs2" style="margin-bottom:10px"><label class="sw"><input type="checkbox" id="swHand" ${hand?'checked':''}><i></i><span>Mode scanner handheld (tanpa keyboard)</span></label>
-   <label class="sw"><input type="checkbox" id="swAuto" ${auto?'checked':''}><i></i><span>Kamera: simpan otomatis</span></label></div>
   ${jalurHtml()}`;
   stickHead();getDetector().catch(()=>{});
   $('#lpnIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const v=e.target.value;e.target.value='';addQ(v)}};
